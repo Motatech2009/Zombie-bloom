@@ -71,14 +71,15 @@ static func restore(world: Node3D,state: Dictionary) -> void:
 			house.apply_state(restored)
 	for item in state.enemies:
 		if item.event>=0 and (world.airdrops.state.is_empty() or item.event!=world.airdrops.serial or int(item.supply_index) in world.airdrops.state.dead): continue
+		var spawn: Vector3 = world.arena.clear_scenery_position(point(item.pos))
 		world.restoring_boss_stage = int(item.stage)
-		var enemy: Node3D = world.make_enemy(int(item.kind),point(item.pos),true,int(item.index))
+		var enemy: Node3D = world.make_enemy(int(item.kind),spawn,true,int(item.index))
 		world.restoring_boss_stage = 0
 		enemy.health.setup(float(item.max)); enemy.health.current = float(item.hp)
 		enemy.spec.values.damage = float(item.damage); enemy.spec.values.speed = float(item.speed)
 		enemy.enraged = item.enraged; enemy.shield_left = float(item.shield); enemy.ability_left = float(item.ability); enemy.summon_casts = int(item.summons)
-		# Flyer initialization sets altitude; preserve the saved physical position afterwards.
-		enemy.position = point(item.pos)
+		# Flyer initialization sets altitude, so apply the restored position again.
+		enemy.position = spawn
 		enemy.set_meta("summon_token",str(item.get("summon_token",""))); enemy.set_meta("summoner_token",str(item.get("summoner_token","")))
 		enemy.set_meta("night_hp",float(item.get("night_hp",1))); enemy.set_meta("night_damage",float(item.get("night_damage",1)))
 		enemy.set_meta("nest_owner15",str(item.get("nest_owner15",""))); enemy.set_meta("convoy_owner17",str(item.get("convoy_owner17",""))); enemy.set_meta("nest_speed",bool(item.get("nest_speed",false))); enemy.growth = float(item.get("growth15",0)); enemy.swarm_threshold = float(item.get("swarm15",.85))
@@ -88,7 +89,8 @@ static func restore(world: Node3D,state: Dictionary) -> void:
 		if item.event>=0:
 			enemy.set_meta("supply_event",int(item.event)); enemy.set_meta("supply_index",int(item.supply_index)); enemy.add_to_group("airdrop_guards")
 	for item in state.loose:
-		var loot: Node3D = world.spawn_loot(world.sector_offset(world.sector_coord)+point(item.pos),items(item.contents),int(item.xp),item.power,int(item.loaded),item.auto,bool(item.get("origin",false)))
+		var drop: Vector3 = world.arena.clear_scenery_position(point(item.pos))
+		var loot: Node3D = world.spawn_loot(world.sector_offset(world.sector_coord)+drop,items(item.contents),int(item.xp),item.power,int(item.loaded),item.auto,bool(item.get("origin",false)))
 		if loot!=null and item.boss: world.mark_boss_drop(loot)
 
 static func number(value,low: float,high: float,integer: bool = false) -> bool:

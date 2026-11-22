@@ -51,10 +51,17 @@ func props() -> void:
 			mark_solid(ruin.position,Vector2(10,8))
 
 func mark_solid(pos: Vector3,size: Vector2) -> void:
-	for x in range(55):
-		for y in range(55):
-			var point := navigation.get_point_position(Vector2i(x,y))
-			if absf(point.x-pos.x)<size.x/2 and absf(point.y-pos.z)<size.y/2: navigation.set_point_solid(Vector2i(x,y))
+	var center := Vector2(pos.x, pos.z)
+	var half := size * .5
+	var first := Vector2i(((center - half - navigation.offset) / navigation.cell_size).floor())
+	var last := Vector2i(((center + half - navigation.offset) / navigation.cell_size).ceil())
+	var bounds := Rect2i(first, last - first + Vector2i.ONE).intersection(navigation.region)
+	for x in range(bounds.position.x, bounds.end.x):
+		for y in range(bounds.position.y, bounds.end.y):
+			var cell := Vector2i(x, y)
+			var point := navigation.get_point_position(cell)
+			if absf(point.x - center.x) < half.x and absf(point.y - center.y) < half.y:
+				navigation.set_point_solid(cell)
 
 func route(from: Vector3,to: Vector3) -> PackedVector2Array:
 	var start := Vector2i(roundi((from.x+54)/2),roundi((from.z+54)/2)).clamp(Vector2i.ZERO,Vector2i(54,54))
